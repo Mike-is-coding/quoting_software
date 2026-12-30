@@ -27,12 +27,17 @@ export default function Customers() {
   })
 
   const createMutation = useMutation({
-    mutationFn: api.createCustomer,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['customers'] })
-      setOpen(false)
-      setFormData({ name: '', email: '', phone: '' })
-    },
+	mutationFn: api.createCustomer,
+	onSuccess: () => {
+		queryClient.invalidateQueries({ queryKey: ['customers'] })
+		setOpen(false)
+		setFormData({ name: '', email: '', phone: '' })
+	},
+	onError: (error) => {
+		// This will now show an alert if the API call fails
+		alert(`Failed to create customer: ${error.message}`)
+		console.error('Create customer error:', error)
+	},
   })
 
   const handleSubmit = () => {
