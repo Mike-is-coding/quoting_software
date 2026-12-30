@@ -202,6 +202,10 @@ async function fetchJSON<T>(path: string, options?: RequestInit): Promise<T> {
 export const api = {
   // Customers
   getCustomers: () => fetchJSON<Customer[]>('/api/customers'),
+  updateCustomer: (id: number, data: Omit<Customer, 'id'>) =>
+    fetchJSON<Customer>(`/api/customers/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteCustomer: (id: number) =>
+    fetchJSON<void>(`/api/customers/${id}`, { method: 'DELETE' }),
   createCustomer: (data: Omit<Customer, 'id'>) =>
     fetchJSON<Customer>('/api/customers', {
       method: 'POST',
