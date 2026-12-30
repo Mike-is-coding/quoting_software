@@ -92,6 +92,8 @@ export default function PartEditor({ part, onClose }: Props) {
 
   const [partNumber, setPartNumber] = useState(part?.part_number ?? '')
   const [description, setDescription] = useState(part?.description ?? '')
+  const { data: customers = [] } = useQuery({ queryKey: ['customers'], queryFn: api.getCustomers })
+  const [customerId, setCustomerId] = useState(part?.customer_id ? String(part.customer_id) : '')
   const [materialId, setMaterialId] = useState(part ? String(part.material_id) : '')
   const [values, setValues] = useState(() => toText(PART_FIELDS, part ?? undefined))
   const [operations, setOperations] = useState<OperationForm[]>(() =>
@@ -125,11 +127,12 @@ export default function PartEditor({ part, onClose }: Props) {
     saveMutation.mutate({
       ...(toNumbers(PART_FIELDS, values) as Omit<
         PartInput,
-        'part_number' | 'description' | 'material_id' | 'operations'
+        'part_number' | 'description' | 'material_id' | 'customer_id' | 'operations'
       >),
       part_number: partNumber.trim(),
       description,
       material_id: Number(materialId),
+      customer_id: customerId ? Number(customerId) : null,
       operations: operations.map(({ key: _, values: opValues, ...op }) => ({
         ...(toNumbers(OPERATION_FIELDS, opValues) as Pick<
           Operation,
@@ -178,6 +181,16 @@ export default function PartEditor({ part, onClose }: Props) {
               onChange={(e) => setMaterialId(e.target.value)}>
               {materials.map((m) => (
                 <MenuItem key={m.id} value={String(m.id)}>{m.name}</MenuItem>
+              ))}
+            </TextField>
+          </Grid>
+          <Grid item xs={12} md={4}>
+            <TextField select label="Customer" fullWidth
+              value={customers.length ? customerId : ''}
+              onChange={(e) => setCustomerId(e.target.value)}>
+              <MenuItem value="">No customer</MenuItem>
+              {customers.map((c) => (
+                <MenuItem key={c.id} value={String(c.id)}>{c.name}</MenuItem>
               ))}
             </TextField>
           </Grid>

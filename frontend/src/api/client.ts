@@ -44,6 +44,7 @@ export interface Part {
   part_number: string
   description?: string
   material_id: number
+  customer_id: number | null
   stock_weight_lb: number
   scrap_factor: number
   programming_time_hr: number

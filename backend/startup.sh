@@ -5,11 +5,12 @@ echo "Starting CNC Quoting Backend..."
 
 # Create tables and seed database
 python -c "
-from app.db import Base, engine, SessionLocal
+from app.db import SessionLocal, ensure_schema
+from app import models
 from app.seed import seed_database
 
 print('Creating database tables...')
-Base.metadata.create_all(bind=engine)
+ensure_schema()
 
 print('Seeding database...')
 db = SessionLocal()

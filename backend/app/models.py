@@ -45,6 +45,7 @@ class Part(Base):
     part_number: Mapped[str] = mapped_column(String(120), nullable=False, unique=True)
     description: Mapped[Optional[str]] = mapped_column(String(400))
     material_id: Mapped[int] = mapped_column(ForeignKey("materials.id"), nullable=False)
+    customer_id: Mapped[Optional[int]] = mapped_column(ForeignKey("customers.id"))
 
     # Material estimation inputs
     stock_weight_lb: Mapped[float] = mapped_column(Float, nullable=False, default=1.0)

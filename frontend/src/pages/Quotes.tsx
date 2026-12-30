@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -11,6 +12,7 @@ import {
 } from '@mui/material'
 import { Add } from '@mui/icons-material'
 import { api } from '../api/client'
+import SearchBar, { matchesSearch } from '../components/SearchBar'
 
 export default function Quotes() {
   const navigate = useNavigate()
@@ -19,6 +21,21 @@ export default function Quotes() {
     queryKey: ['quotes'],
     queryFn: api.getQuotes,
   })
+
+  const { data: customers = [] } = useQuery({ queryKey: ['customers'], queryFn: api.getCustomers })
+  const { data: parts = [] } = useQuery({ queryKey: ['parts'], queryFn: api.getParts })
+  const [search, setSearch] = useState('')
+
+  const customerName = (id: number) => customers.find((c) => c.id === id)?.name
+  const visibleQuotes = quotes.filter((quote) =>
+    matchesSearch(search, [
+      quote.quote_number || `Quote #${quote.id}`,
+      quote.status,
+      quote.notes,
+      customerName(quote.customer_id),
+      ...quote.items.map((item) => parts.find((p) => p.id === item.part_id)?.part_number),
+    ]),
+  )
 
   if (isLoading) return <Typography>Loading...</Typography>
 
@@ -35,8 +52,18 @@ export default function Quotes() {
         </Button>
       </Box>
 
+      <SearchBar
+        value={search}
+        onChange={setSearch}
+        placeholder="Search by quote number, customer, part number, status or notes"
+      />
+
+      {quotes.length > 0 && visibleQuotes.length === 0 && (
+        <Typography color="text.secondary">No quotes match your search.</Typography>
+      )}
+
       <Grid container spacing={2}>
-        {quotes.map((quote) => (
+        {visibleQuotes.map((quote) => (
           <Grid item xs={12} md={6} lg={4} key={quote.id}>
             <Card
               sx={{ cursor: 'pointer', '&:hover': { boxShadow: 4 } }}
@@ -48,7 +75,7 @@ export default function Quotes() {
                   <Chip label={quote.status} size="small" color="primary" />
                 </Box>
                 <Typography color="text.secondary" sx={{ mb: 1 }}>
-                  Customer ID: {quote.customer_id}
+                  {customerName(quote.customer_id) ?? `Customer ID: ${quote.customer_id}`}
                 </Typography>
                 <Typography variant="body2">
                   {quote.items.length} item(s)

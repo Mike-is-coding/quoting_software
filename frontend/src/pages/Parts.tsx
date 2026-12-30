@@ -14,6 +14,7 @@ import { Add, Delete, Edit } from '@mui/icons-material'
 import { api, Part } from '../api/client'
 import PartEditor from '../components/PartEditor'
 import ConfirmDelete from '../components/ConfirmDelete'
+import SearchBar, { matchesSearch } from '../components/SearchBar'
 
 export default function Parts() {
   const [selectedPart, setSelectedPart] = useState<Part | null>(null)
@@ -24,6 +25,20 @@ export default function Parts() {
     queryKey: ['parts'],
     queryFn: api.getParts,
   })
+
+  const { data: customers = [] } = useQuery({ queryKey: ['customers'], queryFn: api.getCustomers })
+  const { data: materials = [] } = useQuery({ queryKey: ['materials'], queryFn: api.getMaterials })
+  const [search, setSearch] = useState('')
+
+  const customerName = (id: number | null) => customers.find((c) => c.id === id)?.name
+  const visibleParts = parts.filter((part) =>
+    matchesSearch(search, [
+      part.part_number,
+      part.description,
+      customerName(part.customer_id),
+      materials.find((m) => m.id === part.material_id)?.name,
+    ]),
+  )
 
   const handleEdit = (part: Part) => {
     setSelectedPart(part)
@@ -51,8 +66,20 @@ export default function Parts() {
         </Button>
       </Box>
 
+      <SearchBar
+        value={search}
+        onChange={setSearch}
+        placeholder="Search by part number, description, customer or material"
+      />
+
+      {visibleParts.length === 0 && (
+        <Typography color="text.secondary">
+          {parts.length ? 'No parts match your search.' : 'No parts yet.'}
+        </Typography>
+      )}
+
       <Grid container spacing={2}>
-        {parts.map((part) => (
+        {visibleParts.map((part) => (
           <Grid item xs={12} md={6} lg={4} key={part.id}>
             <Card>
               <CardContent>
@@ -61,6 +88,10 @@ export default function Parts() {
                   <Typography color="text.secondary" sx={{ mb: 1 }}>
                     {part.description}
                   </Typography>
+                )}
+
+                {part.customer_id && (
+                  <Typography variant="body2">Customer: {customerName(part.customer_id)}</Typography>
                 )}
 
                 <Box sx={{ my: 2 }}>

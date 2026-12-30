@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 import os
 
@@ -16,3 +16,10 @@ def get_db():
         yield db
     finally:
         db.close()
+
+def ensure_schema():
+    """Create missing tables, and add columns introduced after a database was made."""
+    Base.metadata.create_all(bind=engine)
+    if "customer_id" not in {c["name"] for c in inspect(engine).get_columns("parts")}:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE parts ADD COLUMN customer_id INTEGER REFERENCES customers(id)"))

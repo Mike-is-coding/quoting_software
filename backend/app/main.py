@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from .db import Base, engine
+from .db import ensure_schema
 from .routers import customers, materials, machines, parts, quotes
 
 app = FastAPI(
@@ -23,7 +23,7 @@ app.add_middleware(
 )
 
 # Create tables on startup
-Base.metadata.create_all(bind=engine)
+ensure_schema()
 
 # Include routers
 app.include_router(customers.router)

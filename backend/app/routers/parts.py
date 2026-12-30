@@ -45,6 +45,7 @@ class PartCreate(BaseModel):
     part_number: str
     description: str | None = None
     material_id: int
+    customer_id: int | None = None
     stock_weight_lb: float = 1.0
     scrap_factor: float = 0.05
     # Enhanced fields
@@ -58,6 +59,7 @@ class PartUpdate(BaseModel):
     part_number: str | None = None
     description: str | None = None
     material_id: int | None = None
+    customer_id: int | None = None
     stock_weight_lb: float | None = None
     scrap_factor: float | None = None
     programming_time_hr: float | None = None
@@ -72,6 +74,7 @@ class PartResponse(BaseModel):
     part_number: str
     description: str | None
     material_id: int
+    customer_id: int | None = None
     stock_weight_lb: float
     scrap_factor: float
     programming_time_hr: float
@@ -83,7 +86,9 @@ class PartResponse(BaseModel):
     class Config:
         from_attributes = True
 
-def check_references(db: Session, material_id: int | None, operations):
+def check_references(db: Session, material_id: int | None, operations, customer_id: int | None = None):
+    if customer_id is not None and not db.get(models.Customer, customer_id):
+        raise HTTPException(status_code=400, detail="Customer not found")
     if material_id is not None and not db.get(models.Material, material_id):
         raise HTTPException(status_code=400, detail="Material not found")
     for op in operations or []:
@@ -104,7 +109,7 @@ def create_part(payload: PartCreate, db: Session = Depends(get_db)):
     if existing:
         raise HTTPException(status_code=400, detail=f"Part number {payload.part_number} already exists")
 
-    check_references(db, payload.material_id, payload.operations)
+    check_references(db, payload.material_id, payload.operations, payload.customer_id)
 
     # Create part
     part_data = payload.model_dump(exclude={"operations"})
@@ -145,10 +150,12 @@ def update_part(part_id: int, payload: PartUpdate, db: Session = Depends(get_db)
     ).first():
         raise HTTPException(status_code=400, detail=f"Part number {number} already exists")
 
-    check_references(db, update_data.get("material_id"), payload.operations)
+    check_references(
+        db, update_data.get("material_id"), payload.operations, update_data.get("customer_id")
+    )
 
     for field, value in update_data.items():
-        if value is None and field != "description":
+        if value is None and field not in ("description", "customer_id"):
             continue
         setattr(part, field, value)
 
