@@ -20,7 +20,6 @@ import {
   Build,
   Engineering,
   Inventory,
-  Science,
   TrendingUp,
 } from '@mui/icons-material'
 import { DetailedQuoteBreakdown } from '../api/client'

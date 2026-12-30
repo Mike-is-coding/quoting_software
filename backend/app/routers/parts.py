@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session, joinedload
 from typing import List
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from ..db import get_db
 from .. import models
 
@@ -9,17 +9,20 @@ router = APIRouter(prefix="/api/parts", tags=["parts"])
 
 class OperationCreate(BaseModel):
     machine_id: int
-    name: str
+    name: str = Field(min_length=1, max_length=120)
     sequence: int = 10
-    setup_time_hr: float = 0.5
-    cycle_time_hr: float = 0.25
-    allowance_pct: float = 0.10
+    setup_time_hr: float = Field(0.5, ge=0)
+    cycle_time_hr: float = Field(0.25, ge=0)
+    allowance_pct: float = Field(0.10, ge=0)
     # Enhanced fields
     operation_type: str = "machining"
-    tool_cost_per_part: float = 0.0
-    tool_change_time_min: float = 0.0
-    inspection_time_min: float = 0.0
-    consumables_cost_per_part: float = 0.0
+    tool_cost_per_part: float = Field(0.0, ge=0)
+    tool_change_time_min: float = Field(0.0, ge=0)
+    inspection_time_min: float = Field(0.0, ge=0)
+    consumables_cost_per_part: float = Field(0.0, ge=0)
+
+class OperationUpsert(OperationCreate):
+    id: int | None = None  # None = new operation
 
 class OperationResponse(BaseModel):
     id: int
@@ -61,6 +64,8 @@ class PartUpdate(BaseModel):
     programming_rate_per_hr: float | None = None
     first_article_inspection_hr: float | None = None
     overhead_rate_pct: float | None = None
+    # When provided, replaces the part's operation list
+    operations: List[OperationUpsert] | None = None
 
 class PartResponse(BaseModel):
     id: int
@@ -78,6 +83,13 @@ class PartResponse(BaseModel):
     class Config:
         from_attributes = True
 
+def check_references(db: Session, material_id: int | None, operations):
+    if material_id is not None and not db.get(models.Material, material_id):
+        raise HTTPException(status_code=400, detail="Material not found")
+    for op in operations or []:
+        if not db.get(models.Machine, op.machine_id):
+            raise HTTPException(status_code=400, detail=f"Machine not found for operation '{op.name}'")
+
 @router.get("", response_model=List[PartResponse])
 def list_parts(db: Session = Depends(get_db)):
     """Get all parts with operations"""
@@ -91,6 +103,8 @@ def create_part(payload: PartCreate, db: Session = Depends(get_db)):
     existing = db.query(models.Part).filter(models.Part.part_number == payload.part_number).first()
     if existing:
         raise HTTPException(status_code=400, detail=f"Part number {payload.part_number} already exists")
+
+    check_references(db, payload.material_id, payload.operations)
 
     # Create part
     part_data = payload.model_dump(exclude={"operations"})
@@ -123,9 +137,37 @@ def update_part(part_id: int, payload: PartUpdate, db: Session = Depends(get_db)
         raise HTTPException(status_code=404, detail="Part not found")
 
     # Update only provided fields
-    update_data = payload.model_dump(exclude_unset=True)
+    update_data = payload.model_dump(exclude_unset=True, exclude={"operations"})
+
+    number = update_data.get("part_number")
+    if number and db.query(models.Part).filter(
+        models.Part.part_number == number, models.Part.id != part_id
+    ).first():
+        raise HTTPException(status_code=400, detail=f"Part number {number} already exists")
+
+    check_references(db, update_data.get("material_id"), payload.operations)
+
     for field, value in update_data.items():
+        if value is None and field != "description":
+            continue
         setattr(part, field, value)
+
+    # Sync operations in the same transaction: update, add, and remove
+    if payload.operations is not None:
+        existing = {op.id: op for op in part.operations}
+        synced = []
+        for op_data in payload.operations:
+            data = op_data.model_dump(exclude={"id"})
+            if op_data.id is None:
+                synced.append(models.Operation(**data))
+                continue
+            operation = existing.get(op_data.id)
+            if not operation:
+                raise HTTPException(status_code=404, detail="Operation not found")
+            for field, value in data.items():
+                setattr(operation, field, value)
+            synced.append(operation)
+        part.operations = synced  # delete-orphan removes the rest
 
     db.commit()
     db.refresh(part)
@@ -150,3 +192,15 @@ def update_operation(part_id: int, operation_id: int, payload: OperationCreate, 
     db.commit()
     db.refresh(operation)
     return operation
+
+@router.delete("/{part_id}", status_code=204)
+def delete_part(part_id: int, db: Session = Depends(get_db)):
+    """Delete a part that isn't on any saved quote"""
+    part = db.get(models.Part, part_id)
+    if not part:
+        raise HTTPException(status_code=404, detail="Part not found")
+    count = db.query(models.QuoteItem).filter(models.QuoteItem.part_id == part_id).count()
+    if count:
+        raise HTTPException(status_code=409, detail=f"Can't delete: this part is on {count} quote line(s)")
+    db.delete(part)
+    db.commit()

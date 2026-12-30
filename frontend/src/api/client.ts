@@ -53,10 +53,15 @@ export interface Part {
   operations: Operation[]
 }
 
+export type OperationInput = Omit<Operation, 'id'> & { id?: number }
+
+export type PartInput = Omit<Part, 'id' | 'operations'> & { operations: OperationInput[] }
+
 export interface QuoteBreakdown {
   material_unit: number
   machine_unit: number
   labor_unit: number
+  other_unit: number
   unit_cost: number
   unit_price: number
   total_time_hr: number
@@ -149,6 +154,11 @@ export interface QuoteItem {
   material_cost_unit: number
   machine_cost_unit: number
   labor_cost_unit: number
+  tooling_cost_unit: number
+  programming_cost_unit: number
+  inspection_cost_unit: number
+  consumables_cost_unit: number
+  overhead_cost_unit: number
   unit_cost: number
   unit_price: number
 }
@@ -173,10 +183,19 @@ async function fetchJSON<T>(path: string, options?: RequestInit): Promise<T> {
 
   if (!res.ok) {
     const text = await res.text()
-    throw new Error(text || `HTTP ${res.status}`)
+    let message = text || `HTTP ${res.status}`
+    try {
+      const { detail } = JSON.parse(text)
+      if (typeof detail === 'string') message = detail
+      else if (Array.isArray(detail))
+        message = detail.map((d) => `${d.loc.slice(1).join(' ')}: ${d.msg}`).join('; ')
+    } catch {
+      // not JSON, keep the raw text
+    }
+    throw new Error(message)
   }
 
-  return res.json()
+  return res.status === 204 ? (undefined as T) : res.json()
 }
 
 export const api = {
@@ -196,6 +215,11 @@ export const api = {
       body: JSON.stringify(data),
     }),
 
+  updateMaterial: (id: number, data: Omit<Material, 'id'>) =>
+    fetchJSON<Material>(`/api/materials/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteMaterial: (id: number) =>
+    fetchJSON<void>(`/api/materials/${id}`, { method: 'DELETE' }),
+
   // Machines
   getMachines: () => fetchJSON<Machine[]>('/api/machines'),
   createMachine: (data: Omit<Machine, 'id'>) =>
@@ -204,24 +228,20 @@ export const api = {
       body: JSON.stringify(data),
     }),
 
+  updateMachine: (id: number, data: Omit<Machine, 'id'>) =>
+    fetchJSON<Machine>(`/api/machines/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteMachine: (id: number) =>
+    fetchJSON<void>(`/api/machines/${id}`, { method: 'DELETE' }),
+
   // Parts
   getParts: () => fetchJSON<Part[]>('/api/parts'),
   getPart: (id: number) => fetchJSON<Part>(`/api/parts/${id}`),
-  createPart: (data: Omit<Part, 'id'>) =>
-    fetchJSON<Part>('/api/parts', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    }),
-  updatePart: (id: number, data: Partial<Omit<Part, 'id' | 'operations'>>) =>
-    fetchJSON<Part>(`/api/parts/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    }),
-  updateOperation: (partId: number, operationId: number, data: Partial<Operation>) =>
-    fetchJSON<Operation>(`/api/parts/${partId}/operations/${operationId}`, {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    }),
+  createPart: (data: PartInput) =>
+    fetchJSON<Part>('/api/parts', { method: 'POST', body: JSON.stringify(data) }),
+  updatePart: (id: number, data: PartInput) =>
+    fetchJSON<Part>(`/api/parts/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deletePart: (id: number) =>
+    fetchJSON<void>(`/api/parts/${id}`, { method: 'DELETE' }),
 
   // Quotes
   calculateQuote: (data: { part_id: number; quantity: number; margin_pct: number }) =>

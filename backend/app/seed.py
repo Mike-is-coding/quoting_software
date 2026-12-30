@@ -4,7 +4,7 @@ Seed database with extensive realistic mock data for demo/testing
 
 from sqlalchemy.orm import Session
 from . import models
-from .services.quoting import calc_unit_cost
+from .services.pricing import quote_item_values
 
 def seed_database(db: Session):
     """Populate database with comprehensive demo data"""
@@ -708,29 +708,10 @@ def seed_database(db: Session):
         status="sent",
         notes="100 piece production run, requested lead time 2 weeks"
     )
-    breakdown1 = calc_unit_cost(
-        quantity=100,
-        stock_weight_lb=part1.stock_weight_lb,
-        cost_per_lb=materials[0].cost_per_lb,
-        scrap_factor=part1.scrap_factor,
-        ops=[{
-            "setup_time_hr": op.setup_time_hr,
-            "cycle_time_hr": op.cycle_time_hr,
-            "allowance_pct": op.allowance_pct,
-            "machine_rate_per_hr": machines[0].machine_rate_per_hr,
-            "labor_rate_per_hr": machines[0].labor_rate_per_hr,
-        } for op in part1.operations],
-        margin_pct=0.15
-    )
     quote1.items = [models.QuoteItem(
         part_id=part1.id,
         quantity=100,
-        margin_pct=0.15,
-        material_cost_unit=breakdown1.material_unit,
-        machine_cost_unit=breakdown1.machine_unit,
-        labor_cost_unit=breakdown1.labor_unit,
-        unit_cost=breakdown1.unit_cost,
-        unit_price=breakdown1.unit_price
+        margin_pct=0.15
     )]
     quotes_list.append(quote1)
 
@@ -742,51 +723,13 @@ def seed_database(db: Session):
         notes="Prototype quote for 3 different parts, customer wants budget pricing"
     )
     # Add BRKT-001
-    breakdown2a = calc_unit_cost(
-        quantity=25,
-        stock_weight_lb=part1.stock_weight_lb,
-        cost_per_lb=materials[0].cost_per_lb,
-        scrap_factor=part1.scrap_factor,
-        ops=[{
-            "setup_time_hr": op.setup_time_hr,
-            "cycle_time_hr": op.cycle_time_hr,
-            "allowance_pct": op.allowance_pct,
-            "machine_rate_per_hr": machines[0].machine_rate_per_hr,
-            "labor_rate_per_hr": machines[0].labor_rate_per_hr,
-        } for op in part1.operations],
-        margin_pct=0.20
-    )
     # Add SHAFT-100
-    breakdown2b = calc_unit_cost(
-        quantity=50,
-        stock_weight_lb=part2.stock_weight_lb,
-        cost_per_lb=materials[2].cost_per_lb,
-        scrap_factor=part2.scrap_factor,
-        ops=[{
-            "setup_time_hr": op.setup_time_hr,
-            "cycle_time_hr": op.cycle_time_hr,
-            "allowance_pct": op.allowance_pct,
-            "machine_rate_per_hr": machines[3].machine_rate_per_hr,
-            "labor_rate_per_hr": machines[3].labor_rate_per_hr,
-        } for op in part2.operations],
-        margin_pct=0.20
-    )
     quote2.items = [
         models.QuoteItem(
-            part_id=part1.id, quantity=25, margin_pct=0.20,
-            material_cost_unit=breakdown2a.material_unit,
-            machine_cost_unit=breakdown2a.machine_unit,
-            labor_cost_unit=breakdown2a.labor_unit,
-            unit_cost=breakdown2a.unit_cost,
-            unit_price=breakdown2a.unit_price
+            part_id=part1.id, quantity=25, margin_pct=0.20
         ),
         models.QuoteItem(
-            part_id=part2.id, quantity=50, margin_pct=0.20,
-            material_cost_unit=breakdown2b.material_unit,
-            machine_cost_unit=breakdown2b.machine_unit,
-            labor_cost_unit=breakdown2b.labor_unit,
-            unit_cost=breakdown2b.unit_cost,
-            unit_price=breakdown2b.unit_price
+            part_id=part2.id, quantity=50, margin_pct=0.20
         )
     ]
     quotes_list.append(quote2)
@@ -798,29 +741,10 @@ def seed_database(db: Session):
         status="approved",
         notes="Aerospace bracket, AS9100 quality requirements, material cert required"
     )
-    breakdown3 = calc_unit_cost(
-        quantity=50,
-        stock_weight_lb=part8.stock_weight_lb,
-        cost_per_lb=materials[1].cost_per_lb,
-        scrap_factor=part8.scrap_factor,
-        ops=[{
-            "setup_time_hr": op.setup_time_hr,
-            "cycle_time_hr": op.cycle_time_hr,
-            "allowance_pct": op.allowance_pct,
-            "machine_rate_per_hr": machines[2].machine_rate_per_hr if op.sequence < 30 else machines[0].machine_rate_per_hr,
-            "labor_rate_per_hr": machines[2].labor_rate_per_hr if op.sequence < 30 else machines[0].labor_rate_per_hr,
-        } for op in part8.operations],
-        margin_pct=0.25
-    )
     quote3.items = [models.QuoteItem(
         part_id=part8.id,
         quantity=50,
-        margin_pct=0.25,
-        material_cost_unit=breakdown3.material_unit,
-        machine_cost_unit=breakdown3.machine_unit,
-        labor_cost_unit=breakdown3.labor_unit,
-        unit_cost=breakdown3.unit_cost,
-        unit_price=breakdown3.unit_price
+        margin_pct=0.25
     )]
     quotes_list.append(quote3)
 
@@ -831,29 +755,10 @@ def seed_database(db: Session):
         status="sent",
         notes="Repeat customer, marine application, need by end of month"
     )
-    breakdown4 = calc_unit_cost(
-        quantity=20,
-        stock_weight_lb=part4.stock_weight_lb,
-        cost_per_lb=materials[4].cost_per_lb,
-        scrap_factor=part4.scrap_factor,
-        ops=[{
-            "setup_time_hr": op.setup_time_hr,
-            "cycle_time_hr": op.cycle_time_hr,
-            "allowance_pct": op.allowance_pct,
-            "machine_rate_per_hr": machines[1].machine_rate_per_hr,
-            "labor_rate_per_hr": machines[1].labor_rate_per_hr,
-        } for op in part4.operations],
-        margin_pct=0.18
-    )
     quote4.items = [models.QuoteItem(
         part_id=part4.id,
         quantity=20,
-        margin_pct=0.18,
-        material_cost_unit=breakdown4.material_unit,
-        machine_cost_unit=breakdown4.machine_unit,
-        labor_cost_unit=breakdown4.labor_unit,
-        unit_cost=breakdown4.unit_cost,
-        unit_price=breakdown4.unit_price
+        margin_pct=0.18
     )]
     quotes_list.append(quote4)
 
@@ -864,29 +769,10 @@ def seed_database(db: Session):
         status="sent",
         notes="High volume quote, customer is price shopping"
     )
-    breakdown5 = calc_unit_cost(
-        quantity=500,
-        stock_weight_lb=part5.stock_weight_lb,
-        cost_per_lb=materials[6].cost_per_lb,
-        scrap_factor=part5.scrap_factor,
-        ops=[{
-            "setup_time_hr": op.setup_time_hr,
-            "cycle_time_hr": op.cycle_time_hr,
-            "allowance_pct": op.allowance_pct,
-            "machine_rate_per_hr": machines[5].machine_rate_per_hr,
-            "labor_rate_per_hr": machines[5].labor_rate_per_hr,
-        } for op in part5.operations],
-        margin_pct=0.12
-    )
     quote5.items = [models.QuoteItem(
         part_id=part5.id,
         quantity=500,
-        margin_pct=0.12,
-        material_cost_unit=breakdown5.material_unit,
-        machine_cost_unit=breakdown5.machine_unit,
-        labor_cost_unit=breakdown5.labor_unit,
-        unit_cost=breakdown5.unit_cost,
-        unit_price=breakdown5.unit_price
+        margin_pct=0.12
     )]
     quotes_list.append(quote5)
 
@@ -897,29 +783,10 @@ def seed_database(db: Session):
         status="draft",
         notes="Medical prototype, extremely tight tolerances, ISO 13485 quality system"
     )
-    breakdown6 = calc_unit_cost(
-        quantity=10,
-        stock_weight_lb=part13.stock_weight_lb,
-        cost_per_lb=materials[9].cost_per_lb,
-        scrap_factor=part13.scrap_factor,
-        ops=[{
-            "setup_time_hr": op.setup_time_hr,
-            "cycle_time_hr": op.cycle_time_hr,
-            "allowance_pct": op.allowance_pct,
-            "machine_rate_per_hr": machines[2].machine_rate_per_hr,
-            "labor_rate_per_hr": machines[2].labor_rate_per_hr,
-        } for op in part13.operations],
-        margin_pct=0.30
-    )
     quote6.items = [models.QuoteItem(
         part_id=part13.id,
         quantity=10,
-        margin_pct=0.30,
-        material_cost_unit=breakdown6.material_unit,
-        machine_cost_unit=breakdown6.machine_unit,
-        labor_cost_unit=breakdown6.labor_unit,
-        unit_cost=breakdown6.unit_cost,
-        unit_price=breakdown6.unit_price
+        margin_pct=0.30
     )]
     quotes_list.append(quote6)
 
@@ -930,33 +797,22 @@ def seed_database(db: Session):
         status="approved",
         notes="Production order for brass valve bodies, need COC and material certs"
     )
-    breakdown7 = calc_unit_cost(
-        quantity=200,
-        stock_weight_lb=part16.stock_weight_lb,
-        cost_per_lb=materials[6].cost_per_lb,
-        scrap_factor=part16.scrap_factor,
-        ops=[{
-            "setup_time_hr": op.setup_time_hr,
-            "cycle_time_hr": op.cycle_time_hr,
-            "allowance_pct": op.allowance_pct,
-            "machine_rate_per_hr": machines[0].machine_rate_per_hr,
-            "labor_rate_per_hr": machines[0].labor_rate_per_hr,
-        } for op in part16.operations],
-        margin_pct=0.15
-    )
     quote7.items = [models.QuoteItem(
         part_id=part16.id,
         quantity=200,
-        margin_pct=0.15,
-        material_cost_unit=breakdown7.material_unit,
-        machine_cost_unit=breakdown7.machine_unit,
-        labor_cost_unit=breakdown7.labor_unit,
-        unit_cost=breakdown7.unit_cost,
-        unit_price=breakdown7.unit_price
+        margin_pct=0.15
     )]
     quotes_list.append(quote7)
 
     db.add_all(quotes_list)
+    db.flush()
+
+    # Price demo quotes the same way the app does
+    for quote in quotes_list:
+        for item in quote.items:
+            values = quote_item_values(item.part, item.quantity, item.margin_pct)
+            for field, value in values.items():
+                setattr(item, field, value)
     db.commit()
 
     print("✓ Database seeded successfully with comprehensive demo data!")

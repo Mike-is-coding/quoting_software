@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
+  Alert,
   Box,
   Button,
   Card,
   CardContent,
+  CardActions,
   Dialog,
   DialogActions,
   DialogContent,
@@ -14,18 +16,23 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import { Add } from '@mui/icons-material'
-import { api } from '../api/client'
+import { Add, Delete, Edit } from '@mui/icons-material'
+import { api, Machine } from '../api/client'
+import ConfirmDelete from '../components/ConfirmDelete'
+
+const EMPTY = {
+  name: '',
+  machine_type: 'mill',
+  machine_rate_per_hr: '',
+  labor_rate_per_hr: '',
+  description: '',
+}
 
 export default function Machines() {
   const [open, setOpen] = useState(false)
-  const [formData, setFormData] = useState({
-    name: '',
-    machine_type: 'mill',
-    machine_rate_per_hr: '',
-    labor_rate_per_hr: '',
-    description: '',
-  })
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [deleting, setDeleting] = useState<Machine | null>(null)
+  const [formData, setFormData] = useState(EMPTY)
   const queryClient = useQueryClient()
 
   const { data: machines = [], isLoading } = useQuery({
@@ -33,23 +40,30 @@ export default function Machines() {
     queryFn: api.getMachines,
   })
 
-  const createMutation = useMutation({
-    mutationFn: api.createMachine,
+  const saveMutation = useMutation({
+    mutationFn: (data: Omit<Machine, 'id'>) =>
+      editingId === null ? api.createMachine(data) : api.updateMachine(editingId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['machines'] })
       setOpen(false)
-      setFormData({
-        name: '',
-        machine_type: 'mill',
-        machine_rate_per_hr: '',
-        labor_rate_per_hr: '',
-        description: '',
-      })
     },
   })
 
+  const openForm = (item?: Machine) => {
+    saveMutation.reset()
+    setEditingId(item?.id ?? null)
+    setFormData(item ? {
+      name: item.name,
+      machine_type: item.machine_type,
+      machine_rate_per_hr: String(item.machine_rate_per_hr),
+      labor_rate_per_hr: String(item.labor_rate_per_hr),
+      description: item.description ?? '',
+    } : EMPTY)
+    setOpen(true)
+  }
+
   const handleSubmit = () => {
-    createMutation.mutate({
+    saveMutation.mutate({
       name: formData.name,
       machine_type: formData.machine_type,
       machine_rate_per_hr: parseFloat(formData.machine_rate_per_hr),
@@ -64,7 +78,7 @@ export default function Machines() {
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 3 }}>
         <Typography variant="h4">Machines</Typography>
-        <Button variant="contained" startIcon={<Add />} onClick={() => setOpen(true)}>
+        <Button variant="contained" startIcon={<Add />} onClick={() => openForm()}>
           Add Machine
         </Button>
       </Box>
@@ -90,15 +104,24 @@ export default function Machines() {
                   </Typography>
                 )}
               </CardContent>
+              <CardActions>
+                <Button size="small" startIcon={<Edit />} onClick={() => openForm(machine)}>
+                  Edit
+                </Button>
+                <Button size="small" color="error" startIcon={<Delete />} onClick={() => setDeleting(machine)}>
+                  Delete
+                </Button>
+              </CardActions>
             </Card>
           </Grid>
         ))}
       </Grid>
 
       <Dialog open={open} onClose={() => setOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Add New Machine</DialogTitle>
+        <DialogTitle>{editingId === null ? 'Add machine' : 'Edit machine'}</DialogTitle>
         <DialogContent>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
+            {saveMutation.error && <Alert severity="error">{saveMutation.error.message}</Alert>}
             <TextField
               label="Machine Name"
               required
@@ -145,10 +168,19 @@ export default function Machines() {
             variant="contained"
             disabled={!formData.name || !formData.machine_rate_per_hr || !formData.labor_rate_per_hr}
           >
-            Create
+            {editingId === null ? 'Create' : 'Save changes'}
           </Button>
         </DialogActions>
       </Dialog>
+
+      {deleting && (
+        <ConfirmDelete
+          name={deleting.name}
+          onDelete={() => api.deleteMachine(deleting.id)}
+          queryKey="machines"
+          onClose={() => setDeleting(null)}
+        />
+      )}
     </Box>
   )
 }

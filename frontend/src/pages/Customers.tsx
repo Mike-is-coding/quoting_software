@@ -14,7 +14,7 @@ import {
   Typography,
 } from '@mui/material'
 import { Add } from '@mui/icons-material'
-import { api, Customer } from '../api/client'
+import { api } from '../api/client'
 
 export default function Customers() {
   const [open, setOpen] = useState(false)

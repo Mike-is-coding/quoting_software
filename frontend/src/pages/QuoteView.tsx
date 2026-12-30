@@ -75,6 +75,11 @@ export default function QuoteView() {
               <TableCell align="right">Material Cost</TableCell>
               <TableCell align="right">Machine Cost</TableCell>
               <TableCell align="right">Labor Cost</TableCell>
+              <TableCell align="right">Tooling</TableCell>
+              <TableCell align="right">Programming</TableCell>
+              <TableCell align="right">First Article</TableCell>
+              <TableCell align="right">Consumables</TableCell>
+              <TableCell align="right">Overhead</TableCell>
               <TableCell align="right">Unit Cost</TableCell>
               <TableCell align="right">Unit Price</TableCell>
               <TableCell align="right">Extended Price</TableCell>
@@ -97,6 +102,11 @@ export default function QuoteView() {
                   <TableCell align="right">${item.material_cost_unit.toFixed(2)}</TableCell>
                   <TableCell align="right">${item.machine_cost_unit.toFixed(2)}</TableCell>
                   <TableCell align="right">${item.labor_cost_unit.toFixed(2)}</TableCell>
+                  <TableCell align="right">${item.tooling_cost_unit.toFixed(2)}</TableCell>
+                  <TableCell align="right">${item.programming_cost_unit.toFixed(2)}</TableCell>
+                  <TableCell align="right">${item.inspection_cost_unit.toFixed(2)}</TableCell>
+                  <TableCell align="right">${item.consumables_cost_unit.toFixed(2)}</TableCell>
+                  <TableCell align="right">${item.overhead_cost_unit.toFixed(2)}</TableCell>
                   <TableCell align="right">
                     <strong>${item.unit_cost.toFixed(2)}</strong>
                   </TableCell>

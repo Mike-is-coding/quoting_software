@@ -1,30 +1,30 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session, joinedload
 from typing import List, Dict, Any
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from ..db import get_db
 from .. import models
-from ..services.quoting import calc_unit_cost
-from ..services.quoting_enhanced import calc_detailed_quote
+from ..services.pricing import price_part, quote_item_values
 
 router = APIRouter(prefix="/api/quotes", tags=["quotes"])
 
 class CalculateRequest(BaseModel):
     part_id: int
-    quantity: int
+    quantity: int = Field(gt=0)
     margin_pct: float = 0.15
 
 class CalculateResponse(BaseModel):
     material_unit: float
     machine_unit: float
     labor_unit: float
+    other_unit: float
     unit_cost: float
     unit_price: float
     total_time_hr: float
 
 class QuoteItemCreate(BaseModel):
     part_id: int
-    quantity: int
+    quantity: int = Field(gt=0)
     margin_pct: float = 0.15
 
 class QuoteCreate(BaseModel):
@@ -40,6 +40,11 @@ class QuoteItemResponse(BaseModel):
     material_cost_unit: float
     machine_cost_unit: float
     labor_cost_unit: float
+    tooling_cost_unit: float
+    programming_cost_unit: float
+    inspection_cost_unit: float
+    consumables_cost_unit: float
+    overhead_cost_unit: float
     unit_cost: float
     unit_price: float
 
@@ -71,26 +76,17 @@ def calculate(payload: CalculateRequest, db: Session = Depends(get_db)):
     if not part:
         raise HTTPException(status_code=404, detail="Part not found")
 
-    ops = []
-    for op in part.operations:
-        ops.append({
-            "setup_time_hr": op.setup_time_hr,
-            "cycle_time_hr": op.cycle_time_hr,
-            "allowance_pct": op.allowance_pct,
-            "machine_rate_per_hr": op.machine.machine_rate_per_hr,
-            "labor_rate_per_hr": op.machine.labor_rate_per_hr,
-        })
-
-    breakdown = calc_unit_cost(
-        quantity=payload.quantity,
-        stock_weight_lb=part.stock_weight_lb,
-        cost_per_lb=part.material.cost_per_lb,
-        scrap_factor=part.scrap_factor,
-        ops=ops,
-        margin_pct=payload.margin_pct,
-    )
-
-    return breakdown.to_dict()
+    detail = price_part(part, payload.quantity, payload.margin_pct)
+    cost = detail.cost_breakdown
+    return {
+        "material_unit": cost.material_total,
+        "machine_unit": cost.machine_cost,
+        "labor_unit": cost.labor_cost,
+        "other_unit": cost.unit_cost - cost.material_total - cost.machine_cost - cost.labor_cost,
+        "unit_cost": cost.unit_cost,
+        "unit_price": cost.unit_price,
+        "total_time_hr": detail.time_breakdown.total_time_per_part,
+    }
 
 @router.post("/calculate-detailed")
 def calculate_detailed(payload: CalculateRequest, db: Session = Depends(get_db)) -> Dict[str, Any]:
@@ -113,40 +109,9 @@ def calculate_detailed(payload: CalculateRequest, db: Session = Depends(get_db))
     if not part:
         raise HTTPException(status_code=404, detail="Part not found")
 
-    # Build operations list with enhanced data
-    ops = []
-    for op in part.operations:
-        ops.append({
-            "name": op.name,
-            "sequence": op.sequence,
-            "operation_type": op.operation_type,
-            "setup_time_hr": op.setup_time_hr,
-            "cycle_time_hr": op.cycle_time_hr,
-            "allowance_pct": op.allowance_pct,
-            "tool_change_time_min": op.tool_change_time_min,
-            "inspection_time_min": op.inspection_time_min,
-            "tool_cost_per_part": op.tool_cost_per_part,
-            "consumables_cost_per_part": op.consumables_cost_per_part,
-            "machine_rate_per_hr": op.machine.machine_rate_per_hr,
-            "labor_rate_per_hr": op.machine.labor_rate_per_hr,
-        })
-
-    # Calculate detailed breakdown
-    detailed_breakdown = calc_detailed_quote(
-        quantity=payload.quantity,
-        stock_weight_lb=part.stock_weight_lb,
-        cost_per_lb=part.material.cost_per_lb,
-        scrap_factor=part.scrap_factor,
-        ops=ops,
-        programming_time_hr=part.programming_time_hr,
-        programming_rate_per_hr=part.programming_rate_per_hr,
-        first_article_inspection_hr=part.first_article_inspection_hr,
-        overhead_rate_pct=part.overhead_rate_pct,
-        margin_pct=payload.margin_pct,
-    )
+    result = price_part(part, payload.quantity, payload.margin_pct).to_dict()
 
     # Add part and material metadata
-    result = detailed_breakdown.to_dict()
     result["part_info"] = {
         "part_number": part.part_number,
         "description": part.description,
@@ -188,35 +153,12 @@ def create_quote(payload: QuoteCreate, db: Session = Depends(get_db)):
         if not part:
             raise HTTPException(status_code=404, detail=f"Part {item_data.part_id} not found")
 
-        # Calculate costs
-        ops = [{
-            "setup_time_hr": op.setup_time_hr,
-            "cycle_time_hr": op.cycle_time_hr,
-            "allowance_pct": op.allowance_pct,
-            "machine_rate_per_hr": op.machine.machine_rate_per_hr,
-            "labor_rate_per_hr": op.machine.labor_rate_per_hr,
-        } for op in part.operations]
-
-        breakdown = calc_unit_cost(
-            quantity=item_data.quantity,
-            stock_weight_lb=part.stock_weight_lb,
-            cost_per_lb=part.material.cost_per_lb,
-            scrap_factor=part.scrap_factor,
-            ops=ops,
-            margin_pct=item_data.margin_pct,
-        )
-
-        # Create quote item with calculated values
         quote_item = models.QuoteItem(
             quote_id=quote.id,
             part_id=part.id,
             quantity=item_data.quantity,
             margin_pct=item_data.margin_pct,
-            material_cost_unit=breakdown.material_unit,
-            machine_cost_unit=breakdown.machine_unit,
-            labor_cost_unit=breakdown.labor_unit,
-            unit_cost=breakdown.unit_cost,
-            unit_price=breakdown.unit_price,
+            **quote_item_values(part, item_data.quantity, item_data.margin_pct),
         )
         db.add(quote_item)
 

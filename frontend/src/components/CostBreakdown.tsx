@@ -43,6 +43,10 @@ export default function CostBreakdown({ breakdown, quantity }: Props) {
               <Typography>Labor:</Typography>
               <Typography>${breakdown.labor_unit.toFixed(2)}</Typography>
             </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
+              <Typography>Overhead, tooling and other:</Typography>
+              <Typography>${breakdown.other_unit.toFixed(2)}</Typography>
+            </Box>
             <Divider sx={{ my: 1 }} />
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
               <Typography fontWeight="bold">Unit Cost (At Cost):</Typography>
@@ -98,7 +102,7 @@ export default function CostBreakdown({ breakdown, quantity }: Props) {
               }}
             >
               <Typography variant="body2" color="text.secondary">
-                <strong>Total Machine Time:</strong> {breakdown.total_time_hr.toFixed(2)} hours per
+                <strong>Total Time:</strong> {breakdown.total_time_hr.toFixed(2)} hours per
                 part
               </Typography>
             </Box>

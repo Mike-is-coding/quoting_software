@@ -10,13 +10,15 @@ import {
   Grid,
   Typography,
 } from '@mui/material'
-import { Edit, Settings } from '@mui/icons-material'
+import { Add, Delete, Edit } from '@mui/icons-material'
 import { api, Part } from '../api/client'
 import PartEditor from '../components/PartEditor'
+import ConfirmDelete from '../components/ConfirmDelete'
 
 export default function Parts() {
   const [selectedPart, setSelectedPart] = useState<Part | null>(null)
   const [editorOpen, setEditorOpen] = useState(false)
+  const [deleting, setDeleting] = useState<Part | null>(null)
 
   const { data: parts = [], isLoading } = useQuery({
     queryKey: ['parts'],
@@ -25,6 +27,11 @@ export default function Parts() {
 
   const handleEdit = (part: Part) => {
     setSelectedPart(part)
+    setEditorOpen(true)
+  }
+
+  const handleAdd = () => {
+    setSelectedPart(null)
     setEditorOpen(true)
   }
 
@@ -39,9 +46,9 @@ export default function Parts() {
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
         <Typography variant="h4">Parts</Typography>
-        <Typography variant="body2" color="text.secondary">
-          Click "Edit" to modify part settings and operations
-        </Typography>
+        <Button variant="contained" startIcon={<Add />} onClick={handleAdd}>
+          Add Part
+        </Button>
       </Box>
 
       <Grid container spacing={2}>
@@ -101,7 +108,10 @@ export default function Parts() {
                   startIcon={<Edit />}
                   onClick={() => handleEdit(part)}
                 >
-                  Edit Settings
+                  Edit
+                </Button>
+                <Button size="small" color="error" startIcon={<Delete />} onClick={() => setDeleting(part)}>
+                  Delete
                 </Button>
               </CardActions>
             </Card>
@@ -109,11 +119,17 @@ export default function Parts() {
         ))}
       </Grid>
 
-      <PartEditor
-        part={selectedPart}
-        open={editorOpen}
-        onClose={handleClose}
-      />
+      {/* Mounted only while open, so the form always starts from the chosen part */}
+      {editorOpen && <PartEditor part={selectedPart} onClose={handleClose} />}
+
+      {deleting && (
+        <ConfirmDelete
+          name={deleting.part_number}
+          onDelete={() => api.deletePart(deleting.id)}
+          queryKey="parts"
+          onClose={() => setDeleting(null)}
+        />
+      )}
     </Box>
   )
 }
