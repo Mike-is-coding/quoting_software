@@ -11,11 +11,11 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  Grid,
   TextField,
   Typography,
 } from '@mui/material'
 import { Add, Delete, Edit } from '@mui/icons-material'
+import CardGrid from '../components/CardGrid'
 import { api, Customer } from '../api/client'
 import ConfirmDelete from '../components/ConfirmDelete'
 
@@ -68,10 +68,9 @@ export default function Customers() {
         </Button>
       </Box>
 
-      <Grid container spacing={2}>
+      <CardGrid>
         {customers.map((customer) => (
-          <Grid item xs={12} md={6} lg={4} key={customer.id}>
-            <Card>
+            <Card key={customer.id}>
               <CardContent>
                 <Typography variant="h6">{customer.name}</Typography>
                 {customer.email && <Typography color="text.secondary">{customer.email}</Typography>}
@@ -86,9 +85,8 @@ export default function Customers() {
                 </Button>
               </CardActions>
             </Card>
-          </Grid>
         ))}
-      </Grid>
+      </CardGrid>
 
       <Dialog open={open} onClose={() => setOpen(false)} maxWidth="sm" fullWidth>
         <DialogTitle>{editingId === null ? 'Add customer' : 'Edit customer'}</DialogTitle>

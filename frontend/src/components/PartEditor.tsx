@@ -17,6 +17,7 @@ import {
 } from '@mui/material'
 import { Add, Delete, ExpandMore } from '@mui/icons-material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Help } from './fieldHelp'
 import { api, Operation, Part, PartInput } from '../api/client'
 
 interface Props {
@@ -168,37 +169,47 @@ export default function PartEditor({ part, onClose }: Props) {
       <DialogContent dividers>
         <Grid container spacing={2}>
           <Grid item xs={12} md={4}>
-            <TextField label="Part number" required fullWidth value={partNumber}
-              onChange={(e) => setPartNumber(e.target.value)} />
+            <Help field="part_number">
+              <TextField label="Part number" required fullWidth value={partNumber}
+                onChange={(e) => setPartNumber(e.target.value)} />
+            </Help>
           </Grid>
           <Grid item xs={12} md={4}>
-            <TextField label="Description" fullWidth value={description}
-              onChange={(e) => setDescription(e.target.value)} />
+            <Help field="description">
+              <TextField label="Description" fullWidth value={description}
+                onChange={(e) => setDescription(e.target.value)} />
+            </Help>
           </Grid>
           <Grid item xs={12} md={4}>
-            <TextField select label="Material" required fullWidth
-              value={materials.length ? materialId : ''}
-              onChange={(e) => setMaterialId(e.target.value)}>
-              {materials.map((m) => (
-                <MenuItem key={m.id} value={String(m.id)}>{m.name}</MenuItem>
-              ))}
-            </TextField>
+            <Help field="material">
+              <TextField select label="Material" required fullWidth
+                value={materials.length ? materialId : ''}
+                onChange={(e) => setMaterialId(e.target.value)}>
+                {materials.map((m) => (
+                  <MenuItem key={m.id} value={String(m.id)}>{m.name}</MenuItem>
+                ))}
+              </TextField>
+            </Help>
           </Grid>
           <Grid item xs={12} md={4}>
-            <TextField select label="Customer" fullWidth
-              value={customers.length ? customerId : ''}
-              onChange={(e) => setCustomerId(e.target.value)}>
-              <MenuItem value="">No customer</MenuItem>
-              {customers.map((c) => (
-                <MenuItem key={c.id} value={String(c.id)}>{c.name}</MenuItem>
-              ))}
-            </TextField>
+            <Help field="customer">
+              <TextField select label="Customer" fullWidth
+                value={customers.length ? customerId : ''}
+                onChange={(e) => setCustomerId(e.target.value)}>
+                <MenuItem value="">No customer</MenuItem>
+                {customers.map((c) => (
+                  <MenuItem key={c.id} value={String(c.id)}>{c.name}</MenuItem>
+                ))}
+              </TextField>
+            </Help>
           </Grid>
           {PART_FIELDS.map((f) => (
             <Grid item xs={12} md={4} key={f.key}>
-              <TextField label={f.label} type="number" fullWidth value={values[f.key]}
-                inputProps={{ min: 0, step: 'any' }}
-                onChange={(e) => setValues({ ...values, [f.key]: e.target.value })} />
+              <Help field={f.key}>
+                <TextField label={f.label} type="number" fullWidth value={values[f.key]}
+                  inputProps={{ min: 0, step: 'any' }}
+                  onChange={(e) => setValues({ ...values, [f.key]: e.target.value })} />
+              </Help>
             </Grid>
           ))}
         </Grid>
@@ -215,39 +226,49 @@ export default function PartEditor({ part, onClose }: Props) {
             <AccordionDetails>
               <Grid container spacing={2}>
                 <Grid item xs={12} md={4}>
-                  <TextField label="Operation name" required fullWidth value={op.name}
-                    onChange={(e) => updateOperation(op.key, { name: e.target.value })} />
+                  <Help field="name">
+                    <TextField label="Operation name" required fullWidth value={op.name}
+                      onChange={(e) => updateOperation(op.key, { name: e.target.value })} />
+                  </Help>
                 </Grid>
                 <Grid item xs={12} md={4}>
-                  <TextField select label="Machine" required fullWidth
-                    value={machines.length ? op.machine_id : ''}
-                    onChange={(e) => updateOperation(op.key, { machine_id: e.target.value })}>
-                    {machines.map((m) => (
-                      <MenuItem key={m.id} value={String(m.id)}>{m.name}</MenuItem>
-                    ))}
-                  </TextField>
+                  <Help field="machine">
+                    <TextField select label="Machine" required fullWidth
+                      value={machines.length ? op.machine_id : ''}
+                      onChange={(e) => updateOperation(op.key, { machine_id: e.target.value })}>
+                      {machines.map((m) => (
+                        <MenuItem key={m.id} value={String(m.id)}>{m.name}</MenuItem>
+                      ))}
+                    </TextField>
+                  </Help>
                 </Grid>
                 <Grid item xs={6} md={2}>
-                  <TextField label="Sequence" type="number" fullWidth value={op.sequence}
-                    onChange={(e) => updateOperation(op.key, { sequence: e.target.value })} />
+                  <Help field="sequence">
+                    <TextField label="Sequence" type="number" fullWidth value={op.sequence}
+                      onChange={(e) => updateOperation(op.key, { sequence: e.target.value })} />
+                  </Help>
                 </Grid>
                 <Grid item xs={6} md={2}>
-                  <TextField select label="Type" fullWidth value={op.operation_type}
-                    onChange={(e) => updateOperation(op.key, { operation_type: e.target.value })}>
-                    {[...new Set([...OPERATION_TYPES, op.operation_type])].map((type) => (
-                      <MenuItem key={type} value={type}>{type}</MenuItem>
-                    ))}
-                  </TextField>
+                  <Help field="operation_type">
+                    <TextField select label="Type" fullWidth value={op.operation_type}
+                      onChange={(e) => updateOperation(op.key, { operation_type: e.target.value })}>
+                      {[...new Set([...OPERATION_TYPES, op.operation_type])].map((type) => (
+                        <MenuItem key={type} value={type}>{type}</MenuItem>
+                      ))}
+                    </TextField>
+                  </Help>
                 </Grid>
                 {OPERATION_FIELDS.map((f) => (
                   <Grid item xs={12} md={3} key={f.key}>
-                    <TextField label={f.label} type="number" fullWidth value={op.values[f.key]}
-                      inputProps={{ min: 0, step: 'any' }}
-                      onChange={(e) =>
-                        updateOperation(op.key, {
-                          values: { ...op.values, [f.key]: e.target.value },
-                        })
-                      } />
+                    <Help field={f.key}>
+                      <TextField label={f.label} type="number" fullWidth value={op.values[f.key]}
+                        inputProps={{ min: 0, step: 'any' }}
+                        onChange={(e) =>
+                          updateOperation(op.key, {
+                            values: { ...op.values, [f.key]: e.target.value },
+                          })
+                        } />
+                    </Help>
                   </Grid>
                 ))}
                 <Grid item xs={12}>

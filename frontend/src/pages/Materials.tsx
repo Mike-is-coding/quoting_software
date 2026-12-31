@@ -11,11 +11,11 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  Grid,
   TextField,
   Typography,
 } from '@mui/material'
 import { Add, Delete, Edit } from '@mui/icons-material'
+import CardGrid from '../components/CardGrid'
 import { api, Material } from '../api/client'
 import ConfirmDelete from '../components/ConfirmDelete'
 
@@ -74,10 +74,9 @@ export default function Materials() {
         </Button>
       </Box>
 
-      <Grid container spacing={2}>
+      <CardGrid>
         {materials.map((material) => (
-          <Grid item xs={12} md={6} lg={4} key={material.id}>
-            <Card>
+            <Card key={material.id}>
               <CardContent>
                 <Typography variant="h6">{material.name}</Typography>
                 <Typography color="text.secondary">
@@ -101,9 +100,8 @@ export default function Materials() {
                 </Button>
               </CardActions>
             </Card>
-          </Grid>
         ))}
-      </Grid>
+      </CardGrid>
 
       <Dialog open={open} onClose={() => setOpen(false)} maxWidth="sm" fullWidth>
         <DialogTitle>{editingId === null ? 'Add material' : 'Edit material'}</DialogTitle>

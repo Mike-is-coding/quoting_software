@@ -7,10 +7,11 @@ import {
   CardContent,
   CardActions,
   Chip,
-  Grid,
   Typography,
 } from '@mui/material'
 import { Add, Delete, Edit } from '@mui/icons-material'
+import { Help } from '../components/fieldHelp'
+import CardGrid from '../components/CardGrid'
 import { api, Part } from '../api/client'
 import PartEditor from '../components/PartEditor'
 import ConfirmDelete from '../components/ConfirmDelete'
@@ -78,10 +79,9 @@ export default function Parts() {
         </Typography>
       )}
 
-      <Grid container spacing={2}>
+      <CardGrid>
         {visibleParts.map((part) => (
-          <Grid item xs={12} md={6} lg={4} key={part.id}>
-            <Card>
+            <Card key={part.id}>
               <CardContent>
                 <Typography variant="h6">{part.part_number}</Typography>
                 {part.description && (
@@ -95,21 +95,31 @@ export default function Parts() {
                 )}
 
                 <Box sx={{ my: 2 }}>
-                  <Typography variant="body2" sx={{ mb: 0.5 }}>
-                    Stock Weight: {part.stock_weight_lb} lb
-                  </Typography>
-                  <Typography variant="body2" sx={{ mb: 0.5 }}>
-                    Scrap Factor: {(part.scrap_factor * 100).toFixed(0)}%
-                  </Typography>
-                  <Typography variant="body2" sx={{ mb: 0.5 }}>
-                    Programming: {part.programming_time_hr} hr @ ${part.programming_rate_per_hr}/hr
-                  </Typography>
-                  <Typography variant="body2" sx={{ mb: 0.5 }}>
-                    FAI: {part.first_article_inspection_hr} hr
-                  </Typography>
-                  <Typography variant="body2">
-                    Overhead: {(part.overhead_rate_pct * 100).toFixed(0)}%
-                  </Typography>
+                  <Help field="stock_weight_lb">
+                    <Typography variant="body2" sx={{ mb: 0.5 }}>
+                      Stock Weight: {part.stock_weight_lb} lb
+                    </Typography>
+                  </Help>
+                  <Help field="scrap_factor">
+                    <Typography variant="body2" sx={{ mb: 0.5 }}>
+                      Scrap Factor: {(part.scrap_factor * 100).toFixed(0)}%
+                    </Typography>
+                  </Help>
+                  <Help field="programming_time_hr">
+                    <Typography variant="body2" sx={{ mb: 0.5 }}>
+                      Programming: {part.programming_time_hr} hr @ ${part.programming_rate_per_hr}/hr
+                    </Typography>
+                  </Help>
+                  <Help field="first_article_inspection_hr">
+                    <Typography variant="body2" sx={{ mb: 0.5 }}>
+                      FAI: {part.first_article_inspection_hr} hr
+                    </Typography>
+                  </Help>
+                  <Help field="overhead_rate_pct">
+                    <Typography variant="body2">
+                      Overhead: {(part.overhead_rate_pct * 100).toFixed(0)}%
+                    </Typography>
+                  </Help>
                 </Box>
 
                 <Box sx={{ mt: 2 }}>
@@ -146,9 +156,8 @@ export default function Parts() {
                 </Button>
               </CardActions>
             </Card>
-          </Grid>
         ))}
-      </Grid>
+      </CardGrid>
 
       {/* Mounted only while open, so the form always starts from the chosen part */}
       {editorOpen && <PartEditor part={selectedPart} onClose={handleClose} />}

@@ -7,10 +7,10 @@ import {
   Card,
   CardContent,
   Chip,
-  Grid,
   Typography,
 } from '@mui/material'
 import { Add } from '@mui/icons-material'
+import CardGrid from '../components/CardGrid'
 import { api } from '../api/client'
 import SearchBar, { matchesSearch } from '../components/SearchBar'
 
@@ -62,10 +62,9 @@ export default function Quotes() {
         <Typography color="text.secondary">No quotes match your search.</Typography>
       )}
 
-      <Grid container spacing={2}>
+      <CardGrid>
         {visibleQuotes.map((quote) => (
-          <Grid item xs={12} md={6} lg={4} key={quote.id}>
-            <Card
+            <Card key={quote.id}
               sx={{ cursor: 'pointer', '&:hover': { boxShadow: 4 } }}
               onClick={() => navigate(`/quotes/${quote.id}`)}
             >
@@ -92,9 +91,8 @@ export default function Quotes() {
                 )}
               </CardContent>
             </Card>
-          </Grid>
         ))}
-      </Grid>
+      </CardGrid>
 
       {quotes.length === 0 && (
         <Card>

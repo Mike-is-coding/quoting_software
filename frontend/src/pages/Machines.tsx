@@ -11,12 +11,12 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  Grid,
   MenuItem,
   TextField,
   Typography,
 } from '@mui/material'
 import { Add, Delete, Edit } from '@mui/icons-material'
+import CardGrid from '../components/CardGrid'
 import { api, Machine } from '../api/client'
 import ConfirmDelete from '../components/ConfirmDelete'
 
@@ -83,10 +83,9 @@ export default function Machines() {
         </Button>
       </Box>
 
-      <Grid container spacing={2}>
+      <CardGrid>
         {machines.map((machine) => (
-          <Grid item xs={12} md={6} lg={4} key={machine.id}>
-            <Card>
+            <Card key={machine.id}>
               <CardContent>
                 <Typography variant="h6">{machine.name}</Typography>
                 <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>
@@ -113,9 +112,8 @@ export default function Machines() {
                 </Button>
               </CardActions>
             </Card>
-          </Grid>
         ))}
-      </Grid>
+      </CardGrid>
 
       <Dialog open={open} onClose={() => setOpen(false)} maxWidth="sm" fullWidth>
         <DialogTitle>{editingId === null ? 'Add machine' : 'Edit machine'}</DialogTitle>
